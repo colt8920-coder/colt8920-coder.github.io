@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="yandex-verification" content="cd206ef88e1b3738" />
+<title>АрмаРез — раскрой арматуры</title>
+<style>
+  :root { --accent:#c0392b; --bg:#f5f6f8; --card:#ffffff; --line:#dde3ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Arial,sans-serif; background:var(--bg); color:#222; }
+  header { background:#1c2833; color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:28px; letter-spacing:1px; }
+  header h1 span { color:var(--accent); }
+  header .sub { margin-top:4px; color:#cfd8e3; font-size:14px; }
+  header .dev { margin-top:6px; font-size:14px; color:#ffd9a0; }
+  header .views { margin-top:6px; font-size:13px; color:#9fb3c8; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:18px; border-left:4px solid var(--accent); padding-left:10px; }
+  table { border-collapse:collapse; width:100%; margin-top:8px; }
+  th, td { border:1px solid var(--line); padding:6px 8px; font-size:13px; text-align:center; }
+  th { background:#eef2f7; }
+  input[type=number], input[type=text] { width:100%; padding:5px 6px; border:1px solid var(--line); border-radius:5px; font-size:13px; }
+  .row-btns { margin-top:8px; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; margin-right:8px; }
+  button:hover { background:#a93226; }
+  button.gray { background:#7f8c8d; }
+  .inline { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
+  .field { flex:1 1 200px; }
+  .field label { display:block; font-size:13px; margin-bottom:4px; }
+  .count { font-size:13px; color:#555; font-weight:normal; }
+  #results h3 { margin:16px 0 8px; font-size:16px; }
+  .ok  { color:#1e8449; font-weight:bold; }
+  .bad { color:#c0392b; font-weight:bold; }
+  .pattern { font-family:Consolas,monospace; font-size:12px; margin:2px 0; white-space:pre-wrap; }
+
+  /* ===== графическая карта раскроя ===== */
+  .barmap { margin:10px 0 14px; }
+  .bartitle { font-size:12px; color:#333; margin-bottom:3px; }
+  .bar { display:flex; width:100%; height:28px; border:1px solid #333; border-radius:3px;
+         overflow:hidden; background:#f0f0f0; }
+  .seg { height:100%; display:flex; align-items:center; justify-content:center;
+         font-size:10px; color:#fff; overflow:hidden; white-space:nowrap; min-width:1px; }
+  .kerfseg { background:#2c3e50; flex:0 0 3px; }
+  .seg-left-ok  { background:#95a5a6; color:#222; }
+  .seg-left-bad { background:#7b241c; }
+  .legend { font-size:12px; color:#555; margin:4px 0 10px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:2px; margin:0 4px 0 10px; vertical-align:middle; }
+  footer { text-align:center; color:#777; font-size:12px; padding:14px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER SECTION -->
+<header>
+  <h1><span>Арма</span>Рез</h1>
+  <div class="sub">Раскрой арматуры: пропил, остатки, умный раскрой</div>
+  <div class="dev">Разработчик: Ткаченко В.В.</div>
+  <div class="views">👁 Просмотров: <span id="views">…</span></div>
+</header>
+<!-- END HEADER SECTION -->
+
+<main>
+  <!-- MAIN SECTION -->
+  <section class="card">
+    <h2>Параметры</h2>
+    <div class="inline">
+      <div class="field">
+        <label>Ширина реза (пропил), мм</label>
+        <input type="number" id="kerf" value="5" min="0">
+      </div>
+      <div class="field">
+        <label>Мин. деловой остаток, мм</label>
+        <input type="number" id="minKeep" value="1500" min="0">
+      </div>
+      <div class="field" style="flex:2 1 320px;">
+        <label>Хлысты по умолчанию (длины в мм через ;)</label>
+        <input type="text" id="defaultBars" value="11700;6000">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Детали <span class="count" id="detCount"></span></h2>
+    <table id="detTable">
+      <thead><tr><th>№</th><th>Марка</th><th>Диаметр</th><th>Длина, мм</th><th>Кол-во</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row-btns"><button onclick="addDetRow()">+ Добавить строку</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Складские обрезки <span class="count" id="offCount"></span></h2>
+    <table id="offTable">
+      <thead><tr><th>№</th><th>Марка</th><th>Диаметр</th><th>Длина, мм</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row-btns"><button onclick="addOffRow()">+ Добавить строку</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Длины хлыстов по диаметрам <span class="count">(пустые строки берут «по умолчанию»)</span></h2>
+    <table id="barsTable">
+      <thead><tr><th>Диаметр</th><th>Длины хлыстов, мм (через ;)</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row-btns"><button onclick="addBarsRow()">+ Добавить строку</button></div>
+  </section>
+
+  <section class="card">
+    <button onclick="calc()">Рассчитать раскрой</button>
+    <button class="gray" onclick="saveResult()">Сохранить результат</button>
+    <button class="gray" onclick="saveOffcuts()">Сохранить остатки</button>
+    <span class="count" style="margin-left:8px;">Осталось экспортов: <b id="expLeft">…</b></span>
+    <div id="results">Результаты появятся здесь после расчёта.</div>
+  </section>
+  <!-- END MAIN SECTION -->
+
+  <!-- FOOTER SECTION -->
+  <footer>
+    Расчёт выполняется в браузере, без сервера. Лимит экспортов хранится в вашем браузере.<br>
+    АрмаРез · Разработчик: Ткаченко В.В.
+  </footer>
+  <!-- END FOOTER SECTION -->
+</main>
+
+<script>
+"use strict";
+
+// ================= строки таблиц =================
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function addDetRow(r) {
+  const tb = document.querySelector("#detTable tbody");
+  if (!r && tb.rows.length >= 5) { alert("В демо-версии доступно максимум 5 позиций. Для полной версии свяжитесь с разработчиком."); return; }
+  const i = tb.rows.length;
+  tb.insertAdjacentHTML("beforeend",
+    "<tr>" +
+    "<td>" + (i + 1) + "</td>" +
+    '<td><input class="d-mark" value="' + esc(r && r.mark || "") + '"></td>' +
+    '<td><input type="number" class="d-dia" value="' + (r && r.dia || "") + '"></td>' +
+    '<td><input type="number" class="d-len" value="' + (r && r.len || "") + '"></td>' +
+    '<td><input type="number" class="d-qty" value="' + (r && r.qty || 1) + '" min="1"></td>' +
+    '<td><button class="gray" onclick="delRow(this)">✕</button></td>' +
+    "</tr>");
+  updCounts();
+}
+
+function addOffRow(r) {
+  const tb = document.querySelector("#offTable tbody");
+  if (!r && tb.rows.length >= 5) { alert("В демо-версии доступно максимум 5 позиций. Для полной версии свяжитесь с разработчиком."); return; }
+  const i = tb.rows.length;
+  tb.insertAdjacentHTML("beforeend",
+    "<tr>" +
+    "<td>" + (i + 1) + "</td>" +
+    '<td><input class="o-mark" value="' + esc(r && r.mark || "") + '"></td>' +
+    '<td><input type="number" class="o-dia" value="' + (r && r.dia || "") + '"></td>' +
+    '<td><input type="number" class="o-len" value="' + (r && r.len || "") + '"></td>' +
+    '<td><button class="gray" onclick="delRow(this)">✕</button></td>' +
+    "</tr>");
+  updCounts();
+}
+
+function addBarsRow(r) {
+  const tb = document.querySelector("#barsTable tbody");
+  tb.insertAdjacentHTML("beforeend",
+    "<tr>" +
+    '<td><input type="number" class="b-dia" value="' + (r && r.dia || "") + '"></td>' +
+    '<td><input type="text" class="b-len" value="' + esc(r && r.len || "") + '"></td>' +
+    '<td><button class="gray" onclick="delRow(this)">✕</button></td>' +
+    "</tr>");
+}
+
+function delRow(btn) { btn.closest("tr").remove(); updCounts(); }
+
+function updCounts() {
+  document.getElementById("detCount").textContent = "введено " +
+    document.querySelectorAll("#detTable tbody tr").length + " из 5";
+  document.getElementById("offCount").textContent = "введено " +
+    document.querySelectorAll("#offTable tbody tr").length + " из 5";
+}
+
+function readDetails() {
+  const rows = [];
+  document.querySelectorAll("#detTable tbody tr").forEach(tr => {
+    const mark = tr.querySelector(".d-mark").value.trim();
+    const dia = parseFloat(tr.querySelector(".d-dia").value);
+    const len = parseFloat(tr.querySelector(".d-len").value);
+    const qty = Math.max(1, parseInt(tr.querySelector(".d-qty").value) || 1);
+    if (len > 0 && qty > 0) rows.push({ mark: mark, dia: dia, len: len, qty: qty });
+  });
+  return rows;
+}
+
+function readOffcuts() {
+  const rows = [];
+  document.querySelectorAll("#offTable tbody tr").forEach(tr => {
+    const mark = tr.querySelector(".o-mark").value.trim();
+    const dia = parseFloat(tr.querySelector(".o-dia").value);
+    const len = parseFloat(tr.querySelector(".o-len").value);
+    if (len > 0) rows.push({ mark: mark, dia: dia, len: len });
+  });
+  return rows;
+}
+
+function readBarsByDia() {
+  const map = {};
+  document.querySelectorAll("#barsTable tbody tr").forEach(tr => {
+    const dia = parseFloat(tr.querySelector(".b-dia").value);
+    const lens = tr.querySelector(".b-len").value.split(";")
+      .map(s => parseFloat(s.trim())).filter(v => v > 0);
+    if (dia > 0 && lens.length) map[dia] = lens;
+  });
+  return map;
+}
+
+function parseDefaultBars() {
+  return document.getElementById("defaultBars").value.split(";")
+    .map(s => parseFloat(s.trim())).filter(v => v > 0);
+}
+
+// ================= расчёт раскроя =================
+function fmt(n) { return Math.round(n * 100) / 100; }
+
+// жадная укладка (FFD) в один источник длиной capacity
+function packBar(demand, capacity, kerf) {
+  const placed = [];
+  let used = 0, count = 0;
+  demand.sort((a, b) => b.len - a.len);
+  for (const d of demand) {
+    if (d.done) continue;
+    const need = d.len + (count > 0 ? kerf : 0);
+    if (used + need <= capacity + 1e-9) {
+      d.done = true;
+      used += need;
+      placed.push(d);
+      count++;
+    }
+  }
+  return placed.length ? { placed: placed, used: used } : null;
+}
+
+function calc() {
+  const kerf = parseFloat(document.getElementById("kerf").value) || 0;
+  const minKeep = parseFloat(document.getElementById("minKeep").value) || 0;
+  const defBars = parseDefaultBars();
+  const barsByDia = readBarsByDia();
+  const details = readDetails();
+  const offcuts = readOffcuts();
+  const out = document.getElementById("results");
+
+  if (!defBars.length) { out.innerHTML = '<p class="bad">Задайте хлысты по умолчанию.</p>'; return; }
+  if (!details.length) { out.innerHTML = '<p class="bad">Введите хотя бы одну деталь.</p>'; return; }
+
+  // группировка деталей по марке + диаметру
+  const groups = {};
+  let seq = 1;
+  for (const d of details) {
+    for (let k = 0; k < d.qty; k++) {
+      const it = { id: seq++, len: d.len, mark: d.mark, dia: d.dia, done: false };
+      const key = d.mark + "|" + d.dia;
+      if (!groups[key]) groups[key] = { mark: d.mark, dia: d.dia, items: [] };
+      groups[key].items.push(it);
+    }
+  }
+
+  // доступные обрезки по группам
+  const offByGroup = {};
+  for (const o of offcuts) {
+    const key = o.mark + "|" + o.dia;
+    if (!offByGroup[key]) offByGroup[key] = [];
+    offByGroup[key].push(o);
+  }
+
+  const report = { bars: [], patterns: [], leftovers: [], waste: [] };
+  const leftoversOut = [];
+
+  for (const key of Object.keys(groups)) {
+    const g = groups[key];
+    const items = g.items;
+    const dia = g.dia;
+    let barsForDia = (barsByDia[dia] || defBars).slice().sort((a, b) => b - a);
+    let offs = (offByGroup[key] || []).slice().sort((a, b) => b.len - a.len);
+
+    let bought = {}, offUsedCount = 0, offUsedLen = 0;
+    let keepLen = 0, wasteLen = 0;
+
+    // проверка влезания
+    const maxBar = Math.max(...barsForDia);
+    if (items.some(i => i.len + kerf > maxBar)) {
+      const notFit = items.filter(i => i.len + kerf > maxBar);
+      out.innerHTML = '<p class="bad">Деталь(и) диаметром ' + dia + ' мм длиной ' +
+        notFit.map(i => i.len).join(", ") + ' не помещаются ни в один хлыст. Проверьте длины.</p>';
+      return;
+    }
+
+    while (items.some(i => !i.done)) {
+      const remaining = items.filter(i => !i.done);
+      let source = null, isOff = false, sourceLen = 0, offIdx = -1;
+
+      // 1) сначала пробуем складские обрезки
+      for (let oi = 0; oi < offs.length; oi++) {
+        const packed = packBar(remaining, offs[oi].len, kerf);
+        if (packed) { source = packed; isOff = true; sourceLen = offs[oi].len; offIdx = oi; break; }
+      }
+      // 2) затем покупные хлысты
+      if (!source) {
+        for (const bl of barsForDia) {
+          const packed = packBar(remaining, bl, kerf);
+          if (packed) { source = packed; isOff = false; sourceLen = bl; break; }
+        }
+      }
+      if (!source) { out.innerHTML = '<p class="bad">Не удалось подобрать хлыст.</p>'; return; }
+
+      const leftover = fmt(sourceLen - source.used);
+
+      if (isOff) {
+        offs.splice(offIdx, 1);
+        offUsedCount++;
+        offUsedLen += sourceLen;
+      } else {
+        bought[sourceLen] = (bought[sourceLen] || 0) + 1;
+      }
+
+      report.patterns.push({
+        mark: g.mark, dia: dia, len: sourceLen,
+        placed: source.placed, leftover: leftover, offcut: isOff
+      });
+
+      if (leftover >= minKeep) {
+        keepLen += leftover;
+        report.leftovers.push({ mark: g.mark, dia: dia, len: leftover });
+        leftoversOut.push({ mark: g.mark, dia: dia, len: leftover });
+      } else {
+        wasteLen += leftover;
+        report.waste.push({ mark: g.mark, dia: dia, len: leftover, fromOffcut: isOff });
+      }
+    }
+
+    let boughtCount = 0;
+    for (const bl of Object.keys(bought)) boughtCount += bought[bl];
+    report.bars.push({
+      mark: g.mark, dia: dia,
+      details: items.length,
+      bought: bought, boughtCount: boughtCount,
+      offUsed: offUsedCount, offUsedLen: fmt(offUsedLen),
+      keep: report.leftovers.filter(l => l.dia === dia && l.mark === g.mark).length,
+      keepLen: fmt(keepLen),
+      wasteLen: fmt(wasteLen)
+    });
+  }
+
+  window.__lastReport = report;
+  window.__leftoversOut = leftoversOut;
+  renderReport(report, minKeep);
+}
+
+// ===== цвета для деталей на карте =====
+const PALETTE = ["#2e86c1","#28b463","#f39c12","#9b59b6","#17a589",
+                 "#e67e22","#5d6d7e","#af7ac5","#48c9b0","#d4ac0d"];
+
+function renderReport(r, minKeep) {
+  let html = "";
+  html += "<h3>Итоги по диаметрам</h3><table><tr><th>Марка</th><th>⌀, мм</th><th>Деталей</th><th>Куплено хлыстов</th><th>Обрезков использовано</th><th>Деловой остаток (шт)</th><th>Отход, мм</th></tr>";
+  for (const b of r.bars) {
+    const boughtStr = Object.keys(b.bought).map(l => l + " мм × " + b.bought[l]).join(", ") || "—";
+    html += "<tr><td>" + esc(b.mark) + "</td><td>" + b.dia + "</td><td>" + b.details +
+      "</td><td>" + esc(boughtStr) + "</td><td>" + b.offUsed + "</td><td>" + b.keep +
+      '</td><td class="bad">' + fmt(b.wasteLen) + "</td></tr>";
+  }
+  html += "</table>";
+
+  html += "<h3>Карта раскроя</h3>";
+  html += '<div class="legend">Цветная полоса — хлыст; сегменты — детали (ширина пропорциональна длине);' +
+          '<i style="background:#2c3e50"></i>пропил' +
+          '<i style="background:#95a5a6"></i>деловой остаток' +
+          '<i style="background:#7b241c"></i>отход</div>';
+
+  for (const p of r.patterns) {
+    const segs = p.placed.map(d => d.len + " (№" + d.id + ")").join(" + ");
+    const label = (p.offcut ? "ОБРЕЗОК " : "ХЛЫСТ ") + p.len + " мм  ⌀" + p.dia +
+      (p.mark ? " [" + p.mark + "]" : "") + ": ";
+    const rest = p.leftover >= minKeep
+      ? "остаток " + fmt(p.leftover) + " мм (деловой)"
+      : "остаток " + fmt(p.leftover) + " мм (отход)";
+
+    // --- графическая полоса ---
+    html += '<div class="barmap">';
+    html += '<div class="bartitle">' + esc(label) + esc(rest) + "</div>";
+    html += '<div class="bar">';
+    p.placed.forEach((d, idx) => {
+      const w = d.len / p.len * 100;
+      const color = PALETTE[(d.id - 1) % PALETTE.length];
+      html += '<div class="seg" style="width:' + w + '%;background:' + color +
+              '" title="№' + d.id + ' — ' + fmt(d.len) + ' мм">' + fmt(d.len) + "</div>";
+      if (idx < p.placed.length - 1) html += '<div class="kerfseg" title="пропил"></div>';
+    });
+    if (p.leftover > 0) {
+      const wl = p.leftover / p.len * 100;
+      const cls = p.leftover >= minKeep ? "seg-left-ok" : "seg-left-bad";
+      html += '<div class="seg ' + cls + '" style="width:' + wl + '%" title="' +
+              (p.leftover >= minKeep ? "деловой остаток" : "отход") + '">' + fmt(p.leftover) + "</div>";
+    }
+    html += "</div></div>";
+
+    // --- текстовая строка (для сверки) ---
+    html += '<div class="pattern">' + esc(label) + esc(segs) + "  →  " + esc(rest) + "</div>";
+  }
+
+  html += "<h3>Деловые остатки</h3>";
+  if (r.leftovers.length) {
+    html += "<table><tr><th>Марка</th><th>⌀, мм</th><th>Длина, мм</th></tr>";
+    for (const l of r.leftovers)
+      html += "<tr><td>" + esc(l.mark) + "</td><td>" + l.dia + "</td><td>" + fmt(l.len) + "</td></tr>";
+    html += "</table>";
+  } else html += "<p>Деловых остатков нет.</p>";
+
+  const totalWaste = r.waste.reduce((s, w) => s + w.len, 0);
+  const totalKeep = r.leftovers.reduce((s, l) => s + l.len, 0);
+  html += "<p>Итого деловых остатков: <span class='ok'>" + fmt(totalKeep) +
+    " мм</span>, отходов: <span class='bad'>" + fmt(totalWaste) + " мм</span>.</p>";
+
+  document.getElementById("results").innerHTML = html;
+}
+
+// ================= экспорт =================
+// --- лимит экспортов: хранится в браузере (localStorage), 5 на каждый браузер ---
+const MAX_EXPORTS = 5;
+const EXP_KEY = "armarez_exports_left";
+
+function exportsLeft() {
+  let v = parseInt(localStorage.getItem(EXP_KEY));
+  if (isNaN(v)) v = MAX_EXPORTS; // первый визит — полный лимит
+  return Math.max(0, v);
+}
+
+function updateExpLeft() {
+  document.getElementById("expLeft").textContent = exportsLeft();
+}
+
+function checkExport() {
+  const left = exportsLeft();
+  if (left <= 0) {
+    alert("Лимит демо-версии исчерпан (" + MAX_EXPORTS + " экспорта для этого браузера).\n" +
+          "Для неограниченного доступа свяжитесь с разработчиком: Ткаченко В.В.");
+    return Promise.resolve(false);
+  }
+  localStorage.setItem(EXP_KEY, left - 1);
+  updateExpLeft();
+  return Promise.resolve(true);
+}
+
+function tableToXls(title, headers, rows) {
+  let h = "<html><head><meta charset='utf-8'></head><body><table border='1'>";
+  h += "<tr><th colspan='" + headers.length + "' style='font-size:16pt'>" + esc(title) + "</th></tr>";
+  h += "<tr>" + headers.map(x => "<th>" + esc(x) + "</th>").join("") + "</tr>";
+  for (const row of rows) h += "<tr>" + row.map(x => "<td>" + esc(x) + "</td>").join("") + "</tr>";
+  h += "</table></body></html>";
+  return new Blob(["\ufeff" + h], { type: "application/vnd.ms-excel" });
+}
+
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function saveResult() {
+  if (!window.__lastReport) { alert("Сначала выполните расчёт."); return; }
+  checkExport().then(ok => {
+    if (!ok) return;
+    const r = window.__lastReport;
+    const rows = [["Марка", "Диаметр, мм", "Деталей", "Куплено хлыстов", "Обрезков использовано", "Деловой остаток, шт", "Отход, мм"]];
+    for (const b of r.bars) {
+      rows.push([b.mark, b.dia, b.details,
+        Object.keys(b.bought).map(l => l + " мм × " + b.bought[l]).join(", ") || "—",
+        b.offUsed, b.keep, fmt(b.wasteLen)]);
+    }
+    download(tableToXls("АрмаРез — результат раскроя", rows[0], rows.slice(1)), "АрмаРез_результат.xls");
+  });
+}
+
+function saveOffcuts() {
+  if (!window.__lastReport) { alert("Сначала выполните расчёт."); return; }
+  checkExport().then(ok => {
+    if (!ok) return;
+    const r = window.__lastReport;
+    const rows = r.leftovers.map(l => [l.mark, l.dia, fmt(l.len)]);
+    download(tableToXls("АрмаРез — деловые остатки", ["Марка", "Диаметр, мм", "Длина, мм"], rows), "АрмаРез_остатки.xls");
+  });
+}
+
+// ================= статистика (без сервера) =================
+updateExpLeft();
+
+const VIEWS_KEY = "armarez_views";
+let views = parseInt(localStorage.getItem(VIEWS_KEY)) || 0;
+views++;
+localStorage.setItem(VIEWS_KEY, views);
+document.getElementById("views").textContent = views + " (в этом браузере)";
+
+// стартовые строки
+addDetRow(); addDetRow();
+addOffRow(); addOffRow();
+addBarsRow();
+updCounts();
+</script>
+</body>
+</html>
