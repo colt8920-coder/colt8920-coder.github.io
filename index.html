@@ -133,16 +133,16 @@
 
   <section class="card">
     <button onclick="calc()">Рассчитать раскрой</button>
-    <button class="gray" onclick="saveResult()">Сохранить результат</button>
-    <button class="gray" onclick="saveOffcuts()">Сохранить остатки</button>
-    <span class="count" style="margin-left:8px;">Осталось экспортов: <b id="expLeft">…</b></span>
+    <button onclick="saveResult()">Сохранить результат</button>
+    <button onclick="saveOffcuts()">Сохранить остатки</button>
+    <span class="count" style="margin-left:8px;">Экспорт не ограничен</span>
     <div id="results">Результаты появятся здесь после расчёта.</div>
   </section>
   <!-- END MAIN SECTION -->
 
   <!-- FOOTER SECTION -->
   <footer>
-    Расчёт выполняется в браузере, без сервера. Лимит экспортов хранится в вашем браузере.<br>
+    Расчёт выполняется в браузере, без сервера. Экспорт результатов не ограничен.<br>
     АрмаРез · Разработчик: Ткаченко В.В.
   </footer>
   <!-- END FOOTER SECTION -->
@@ -156,9 +156,14 @@ function esc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
+const MAX_DET_ROWS = 5;
+
 function addDetRow(r) {
   const tb = document.querySelector("#detTable tbody");
-  if (!r && tb.rows.length >= 5) { alert("В демо-версии доступно максимум 5 позиций. Для полной версии свяжитесь с разработчиком."); return; }
+  if (!r && tb.rows.length >= MAX_DET_ROWS) {
+    alert("Ввод деталей ограничен " + MAX_DET_ROWS + " строками. Для полной версии свяжитесь с разработчиком.");
+    return;
+  }
   const i = tb.rows.length;
   tb.insertAdjacentHTML("beforeend",
     "<tr>" +
@@ -450,32 +455,6 @@ function renderReport(r, minKeep) {
 }
 
 // ================= экспорт =================
-// --- лимит экспортов: хранится в браузере (localStorage), 5 на каждый браузер ---
-const MAX_EXPORTS = 5;
-const EXP_KEY = "armarez_exports_left";
-
-function exportsLeft() {
-  let v = parseInt(localStorage.getItem(EXP_KEY));
-  if (isNaN(v)) v = MAX_EXPORTS; // первый визит — полный лимит
-  return Math.max(0, v);
-}
-
-function updateExpLeft() {
-  document.getElementById("expLeft").textContent = exportsLeft();
-}
-
-function checkExport() {
-  const left = exportsLeft();
-  if (left <= 0) {
-    alert("Лимит демо-версии исчерпан (" + MAX_EXPORTS + " экспорта для этого браузера).\n" +
-          "Для неограниченного доступа свяжитесь с разработчиком: Ткаченко В.В.");
-    return Promise.resolve(false);
-  }
-  localStorage.setItem(EXP_KEY, left - 1);
-  updateExpLeft();
-  return Promise.resolve(true);
-}
-
 function tableToXls(title, headers, rows) {
   let h = "<html><head><meta charset='utf-8'></head><body><table border='1'>";
   h += "<tr><th colspan='" + headers.length + "' style='font-size:16pt'>" + esc(title) + "</th></tr>";
@@ -495,8 +474,7 @@ function download(blob, name) {
 
 function saveResult() {
   if (!window.__lastReport) { alert("Сначала выполните расчёт."); return; }
-  checkExport().then(ok => {
-    if (!ok) return;
+  {
     const r = window.__lastReport;
     const rows = [["Марка", "Диаметр, мм", "Деталей", "Куплено хлыстов", "Обрезков использовано", "Деловой остаток, шт", "Отход, мм"]];
     for (const b of r.bars) {
@@ -505,22 +483,19 @@ function saveResult() {
         b.offUsed, b.keep, fmt(b.wasteLen)]);
     }
     download(tableToXls("АрмаРез — результат раскроя", rows[0], rows.slice(1)), "АрмаРез_результат.xls");
-  });
+  }
 }
 
 function saveOffcuts() {
   if (!window.__lastReport) { alert("Сначала выполните расчёт."); return; }
-  checkExport().then(ok => {
-    if (!ok) return;
+  {
     const r = window.__lastReport;
     const rows = r.leftovers.map(l => [l.mark, l.dia, fmt(l.len)]);
     download(tableToXls("АрмаРез — деловые остатки", ["Марка", "Диаметр, мм", "Длина, мм"], rows), "АрмаРез_остатки.xls");
-  });
+  }
 }
 
 // ================= статистика (без сервера) =================
-updateExpLeft();
-
 const VIEWS_KEY = "armarez_views";
 let views = parseInt(localStorage.getItem(VIEWS_KEY)) || 0;
 views++;
