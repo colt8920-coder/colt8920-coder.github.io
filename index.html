@@ -3,10 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="АрмаРез — онлайн-калькулятор раскроя арматуры: расчёт по сетке осей, учёт складских обрезков, карта раскроя с нахлёстами, деловые остатки и экспорт в Excel.">
-<meta name="keywords" content="раскрой арматуры, раскладка арматуры, калькулятор арматуры, нахлест, хлыст, обрезки, АрмаРез">
+<meta name="description" content="Бесплатный онлайн калькулятор раскроя арматуры с картой раскроя и учётом остатков: раскладка деталей по хлыстам, ширина пропила, складские обрезки, деловые остатки, загрузка позиций из Excel и экспорт в CSV.">
+<meta name="keywords" content="калькулятор раскроя арматуры, бесплатный онлайн калькулятор раскроя арматуры, онлайн калькулятор раскроя арматуры бесплатно, карта раскроя арматуры, учёт остатков арматуры, раскладка арматуры, нахлест, хлыст, обрезки, загрузка из excel, АрмаРез">
+<meta name="robots" content="index, follow">
 <meta name="yandex-verification" content="cd206ef88e1b3738" />
-<title>АрмаРез — раскрой арматуры: калькулятор раскладки и остатков</title>
+<title>АрмаРез — бесплатный онлайн калькулятор раскроя арматуры с картой раскроя и учётом остатков</title>
+<meta property="og:title" content="АрмаРез — бесплатный онлайн калькулятор раскроя арматуры">
+<meta property="og:description" content="Карта раскроя, ширина пропила, учёт складских обрезков и деловых остатков, загрузка позиций из Excel. Работает в браузере, без регистрации.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"АрмаРез","alternateName":"Калькулятор раскроя арматуры","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","url":"https://armarez.ru","description":"Бесплатный онлайн калькулятор раскроя арматуры с картой раскроя и учётом остатков: раскладка по хлыстам, пропил, складские обрезки, деловые остатки, импорт из Excel.","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"},"author":{"@type":"Person","name":"Ткаченко В.В."},"featureList":"карта раскроя, учёт остатков, импорт из Excel, экспорт CSV"}
+</script>
 
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -37,10 +45,12 @@
   header h1 span { color:var(--accent); }
   header .sub { margin-top:4px; color:#cfd8e3; font-size:14px; }
   header .dev { margin-top:6px; font-size:14px; color:#ffd9a0; }
+  header .dev a { color:#ffd9a0; }
   header .views { margin-top:6px; font-size:13px; color:#9fb3c8; }
   main { max-width:1100px; margin:0 auto; padding:16px; }
   section.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
   h2 { margin:0 0 10px; font-size:18px; border-left:4px solid var(--accent); padding-left:10px; }
+  h3 { margin:16px 0 8px; font-size:16px; }
   table { border-collapse:collapse; width:100%; margin-top:8px; }
   th, td { border:1px solid var(--line); padding:6px 8px; font-size:13px; text-align:center; }
   th { background:#eef2f7; }
@@ -49,6 +59,8 @@
   button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; margin-right:8px; }
   button:hover { background:#a93226; }
   button.gray { background:#7f8c8d; }
+  button.gray:hover { background:#6d7979; }
+  .hint { font-size:12px; color:#777; margin-top:4px; }
   .inline { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; }
   .field { flex:1 1 200px; }
   .field label { display:block; font-size:13px; margin-bottom:4px; }
@@ -70,7 +82,20 @@
   .seg-left-bad { background:#7b241c; }
   .legend { font-size:12px; color:#555; margin:4px 0 10px; }
   .legend i { display:inline-block; width:12px; height:12px; border-radius:2px; margin:0 4px 0 10px; vertical-align:middle; }
+
+  /* ===== отзывы ===== */
+  .rev { border-top:1px solid var(--line); padding:8px 2px; font-size:13px; }
+  .rev .meta { color:#777; font-size:12px; margin-bottom:2px; }
+  .rev .stars { color:#f39c12; }
+  .rev .del { float:right; padding:2px 8px; font-size:12px; }
+  #revStars .star { cursor:pointer; font-size:22px; color:#ccc; margin-right:2px; user-select:none; }
+  #revStars .star.on { color:#f39c12; }
+
+  #toast { position:fixed; bottom:20px; right:20px; background:#1c2833; color:#fff;
+           padding:10px 16px; border-radius:8px; display:none; font-size:13px; z-index:99;
+           max-width:340px; box-shadow:0 2px 10px rgba(0,0,0,.35); }
   footer { text-align:center; color:#777; font-size:12px; padding:14px; }
+  footer a { color:#777; }
 </style>
 </head>
 <body>
@@ -79,7 +104,7 @@
 <header>
   <h1><span>Арма</span>Рез</h1>
   <div class="sub">Раскрой арматуры: пропил, остатки, умный раскрой</div>
-  <div class="dev">Разработчик: Ткаченко В.В.</div>
+  <div class="dev">Разработчик: Ткаченко В.В. · <a href="mailto:vlad.x300@yandex.ru">vlad.x300@yandex.ru</a></div>
   <div class="views">👁 Просмотров: <span id="views">…</span></div>
 </header>
 <!-- END HEADER SECTION -->
@@ -92,6 +117,7 @@
       <div class="field">
         <label>Ширина реза (пропил), мм</label>
         <input type="number" id="kerf" value="5" min="0">
+        <div class="hint">Пропил учитывается между деталями; первый рез на хлысте пропила не требует.</div>
       </div>
       <div class="field">
         <label>Мин. деловой остаток, мм</label>
@@ -110,7 +136,13 @@
       <thead><tr><th>№</th><th>Марка</th><th>Диаметр</th><th>Длина, мм</th><th>Кол-во</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
-    <div class="row-btns"><button onclick="addDetRow()">+ Добавить строку</button></div>
+    <div class="row-btns">
+      <button onclick="addDetRow()">+ Добавить строку</button>
+      <button class="gray" onclick="document.getElementById('detFile').click()">Загрузить из Excel/CSV</button>
+      <button class="gray" onclick="clearRows('detTable')">Очистить</button>
+      <input type="file" id="detFile" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="importTo(this,'det')">
+      <div class="hint">Импорт добавляет позиции к уже введённым, повторы пропускаются. Колонки распознаются по заголовкам (Марка, Диаметр, Длина, Кол-во); без заголовков — по порядку.</div>
+    </div>
   </section>
 
   <section class="card">
@@ -119,7 +151,13 @@
       <thead><tr><th>№</th><th>Марка</th><th>Диаметр</th><th>Длина, мм</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
-    <div class="row-btns"><button onclick="addOffRow()">+ Добавить строку</button></div>
+    <div class="row-btns">
+      <button onclick="addOffRow()">+ Добавить строку</button>
+      <button class="gray" onclick="document.getElementById('offFile').click()">Загрузить из Excel/CSV</button>
+      <button class="gray" onclick="clearRows('offTable')">Очистить</button>
+      <input type="file" id="offFile" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="importTo(this,'off')">
+      <div class="hint">Колонки: Марка, Диаметр, Длина. Обрезки добавляются к списку, повторы пропускаются.</div>
+    </div>
   </section>
 
   <section class="card">
@@ -128,7 +166,13 @@
       <thead><tr><th>Диаметр</th><th>Длины хлыстов, мм (через ;)</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
-    <div class="row-btns"><button onclick="addBarsRow()">+ Добавить строку</button></div>
+    <div class="row-btns">
+      <button onclick="addBarsRow()">+ Добавить строку</button>
+      <button class="gray" onclick="document.getElementById('barsFile').click()">Загрузить из Excel/CSV</button>
+      <button class="gray" onclick="clearRows('barsTable')">Очистить</button>
+      <input type="file" id="barsFile" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="importTo(this,'bars')">
+      <div class="hint">Колонки: Диаметр, Длины (можно перечислить несколько через ;). Повторные диаметры не добавляются.</div>
+    </div>
   </section>
 
   <section class="card">
@@ -140,30 +184,84 @@
   </section>
   <!-- END MAIN SECTION -->
 
+  <!-- REVIEWS SECTION -->
+  <section class="card" id="reviews">
+    <h2>Отзывы <span class="count" id="revCount"></span></h2>
+    <div id="revList"></div>
+    <div id="revApiNote" class="legend"></div>
+    <div class="inline" style="margin-top:10px;">
+      <div class="field" style="flex:1 1 160px;">
+        <label>Имя (необязательно)</label>
+        <input type="text" id="revName" maxlength="40">
+      </div>
+      <div class="field" style="flex:0 0 170px;">
+        <label>Оценка</label>
+        <div id="revStars">
+          <span class="star" onclick="setStar(1)">★</span><span class="star" onclick="setStar(2)">★</span><span class="star" onclick="setStar(3)">★</span><span class="star" onclick="setStar(4)">★</span><span class="star" onclick="setStar(5)">★</span>
+        </div>
+      </div>
+      <div class="field" style="flex:3 1 320px;">
+        <label>Отзыв</label>
+        <input type="text" id="revText" maxlength="300" placeholder="Что удобно, чего не хватает…">
+      </div>
+    </div>
+    <div class="row-btns"><button onclick="addReview()">Оставить отзыв</button></div>
+  </section>
+  <!-- END REVIEWS SECTION -->
+
+  <!-- SEO TEXT SECTION -->
+  <section class="card">
+    <h2>Бесплатный онлайн-калькулятор раскроя арматуры</h2>
+    <p>АрмаРез — бесплатный онлайн калькулятор раскроя арматуры с картой раскроя и учётом остатков.
+    Сервис помогает разложить детали по длинам хлыстов с учётом ширины пропила, использует
+    складские обрезки в первую очередь и отделяет деловые остатки от отхода. Расчёт выполняется
+    в браузере, без сервера и регистрации: данные не покидают ваш компьютер.</p>
+    <h3>Как пользоваться калькулятором</h3>
+    <p>Задайте ширину реза и минимальный деловой остаток, добавьте позиции деталей — вручную или
+    загрузкой из Excel или CSV-файла, укажите длины хлыстов по диаметрам и нажмите «Рассчитать
+    раскрой». Для каждой позиции строится карта раскроя: видно, какие детали легли в хлыст, где
+    проходит пропил и что осталось — деловой остаток или отход. Результат и перечень деловых
+    остатков выгружаются в CSV для Excel.</p>
+    <h3>Учёт остатков и обрезков</h3>
+    <p>Если после предыдущей смены на складе остались обрезки, внесите их в раздел «Складские
+    обрезки» — калькулятор сначала заполняет детали из них и только затем подключает покупные
+    хлысты. Так расход арматуры и остатки учитываются по факту, а отход сокращается.</p>
+  </section>
+  <!-- END SEO TEXT SECTION -->
+
   <!-- FOOTER SECTION -->
   <footer>
     Расчёт выполняется в браузере, без сервера. Экспорт результатов не ограничен.<br>
-    АрмаРез · Разработчик: Ткаченко В.В.
+    АрмаРез · Разработчик: Ткаченко В.В. · <a href="mailto:vlad.x300@yandex.ru">vlad.x300@yandex.ru</a>
   </footer>
   <!-- END FOOTER SECTION -->
 </main>
 
+<div id="toast"></div>
+
 <script>
 "use strict";
 
-// ================= строки таблиц =================
+// ================= утилиты =================
 function esc(s) {
-  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;").replace(/</g, "&lt;");
+}
+function fmt(n) { return Math.round(n * 100) / 100; }
+
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, 4500);
 }
 
-const MAX_DET_ROWS = 5;
-
+// ================= строки таблиц =================
 function addDetRow(r) {
   const tb = document.querySelector("#detTable tbody");
-  if (!r && tb.rows.length >= MAX_DET_ROWS) {
-    alert("Ввод деталей ограничен " + MAX_DET_ROWS + " строками. Для полной версии свяжитесь с разработчиком.");
-    return;
-  }
   const i = tb.rows.length;
   tb.insertAdjacentHTML("beforeend",
     "<tr>" +
@@ -179,7 +277,6 @@ function addDetRow(r) {
 
 function addOffRow(r) {
   const tb = document.querySelector("#offTable tbody");
-  if (!r && tb.rows.length >= 5) { alert("В демо-версии доступно максимум 5 позиций. Для полной версии свяжитесь с разработчиком."); return; }
   const i = tb.rows.length;
   tb.insertAdjacentHTML("beforeend",
     "<tr>" +
@@ -204,11 +301,17 @@ function addBarsRow(r) {
 
 function delRow(btn) { btn.closest("tr").remove(); updCounts(); }
 
+function clearRows(tableId) {
+  document.querySelector("#" + tableId + " tbody").innerHTML = "";
+  updCounts();
+  toast("Таблица очищена");
+}
+
 function updCounts() {
   document.getElementById("detCount").textContent = "введено " +
-    document.querySelectorAll("#detTable tbody tr").length + " из 5";
+    document.querySelectorAll("#detTable tbody tr").length;
   document.getElementById("offCount").textContent = "введено " +
-    document.querySelectorAll("#offTable tbody tr").length + " из 5";
+    document.querySelectorAll("#offTable tbody tr").length;
 }
 
 function readDetails() {
@@ -250,9 +353,301 @@ function parseDefaultBars() {
     .map(s => parseFloat(s.trim())).filter(v => v > 0);
 }
 
-// ================= расчёт раскроя =================
-function fmt(n) { return Math.round(n * 100) / 100; }
+// ================= чтение Excel/CSV =================
+function localName(el) { return el.localName || (el.tagName || "").replace(/^.*:/, "").toLowerCase(); }
+function qAll(root, name) {
+  const out = [];
+  (function walk(el) {
+    const kids = el.children || [];
+    for (const ch of kids) {
+      if (localName(ch) === name) out.push(ch);
+      walk(ch);
+    }
+  })(root);
+  return out;
+}
+function textOf(el) {
+  let s = "";
+  (function walk(e) {
+    for (const n of e.childNodes) {
+      if (n.nodeType === 3) s += n.nodeValue;
+      else if (n.nodeType === 1) walk(n);
+    }
+  })(el);
+  return s;
+}
 
+function u16(dv, off) { return dv.getUint16(off, true); }
+function u32(dv, off) { return dv.getUint32(off, true); }
+
+function zipList(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let i = buf.length - 22;
+  for (; i >= 0; i--) {
+    if (buf[i] === 0x50 && buf[i + 1] === 0x4B && buf[i + 2] === 0x05 && buf[i + 3] === 0x06) break;
+  }
+  if (i < 0) throw new Error("не найден zip-архив");
+  const count = u16(dv, i + 10);
+  let p = u32(dv, i + 16);
+  const list = [];
+  for (let n = 0; n < count; n++) {
+    if (u32(dv, p) !== 0x02014b50) break;
+    const method = u16(dv, p + 10);
+    const csize = u32(dv, p + 20);
+    const nameLen = u16(dv, p + 28);
+    const extraLen = u16(dv, p + 30);
+    const commLen = u16(dv, p + 32);
+    const off = u32(dv, p + 42);
+    const name = new TextDecoder("utf-8").decode(buf.subarray(p + 46, p + 46 + nameLen));
+    list.push({ name: name, method: method, csize: csize, off: off });
+    p += 46 + nameLen + extraLen + commLen;
+  }
+  return list;
+}
+
+async function zipRead(buf, entry) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const nameLen = u16(dv, entry.off + 26);
+  const extraLen = u16(dv, entry.off + 28);
+  const start = entry.off + 30 + nameLen + extraLen;
+  const data = buf.subarray(start, start + entry.csize);
+  if (entry.method === 0) return data;
+  const ds = new DecompressionStream("deflate-raw");
+  return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer());
+}
+
+async function parseXlsxFile(file) {
+  if (typeof DecompressionStream === "undefined")
+    throw new Error("браузер не поддерживает распаковку xlsx — сохраните файл как CSV");
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const entries = zipList(buf);
+  const find = name => entries.find(e => e.name === name);
+
+  const sst = [];
+  const sstE = find("xl/sharedStrings.xml");
+  if (sstE) {
+    const xml = new DOMParser().parseFromString(
+      new TextDecoder("utf-8").decode(await zipRead(buf, sstE)), "text/xml");
+    for (const si of qAll(xml.documentElement, "si")) {
+      let s = "";
+      for (const t of qAll(si, "t")) s += textOf(t);
+      sst.push(s);
+    }
+  }
+
+  const sheetE = entries.find(e => /^xl\/worksheets\/sheet1\.xml$/.test(e.name)) ||
+                 entries.find(e => /^xl\/worksheets\/[^/]+\.xml$/.test(e.name));
+  if (!sheetE) throw new Error("в файле нет листа с данными");
+  const xml = new DOMParser().parseFromString(
+    new TextDecoder("utf-8").decode(await zipRead(buf, sheetE)), "text/xml");
+
+  const rows = [];
+  for (const rowEl of qAll(xml.documentElement, "row")) {
+    const r = [];
+    for (const c of qAll(rowEl, "c")) {
+      const ref = c.getAttribute("r") || "";
+      let col = 0;
+      for (const ch of ref) {
+        if (ch >= "A" && ch <= "Z") col = col * 26 + (ch.charCodeAt(0) - 64);
+        else break;
+      }
+      col = Math.max(0, col - 1);
+      let val = "";
+      const t = c.getAttribute("t");
+      if (t === "s") {
+        const vEl = qAll(c, "v")[0];
+        const n = vEl ? parseInt(textOf(vEl), 10) : NaN;
+        val = isNaN(n) ? "" : (sst[n] !== undefined ? sst[n] : "");
+      } else if (t === "inlineStr") {
+        for (const tt of qAll(c, "t")) val += textOf(tt);
+      } else {
+        const vEl = qAll(c, "v")[0];
+        val = vEl ? textOf(vEl) : "";
+      }
+      r[col] = val;
+    }
+    for (let k = 0; k < r.length; k++) if (r[k] === undefined) r[k] = "";
+    rows.push(r);
+  }
+  return rows;
+}
+
+function parseCsvText(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  if (text.indexOf("\u0000") >= 0)
+    throw new Error("двоичный .xls не поддерживается — пересохраните файл как .xlsx или CSV");
+  const line1 = (text.split(/\r?\n/)[0]) || "";
+  const cand = [[";", (line1.match(/;/g) || []).length],
+                [",", (line1.match(/,/g) || []).length],
+                ["\t", (line1.match(/\t/g) || []).length]];
+  cand.sort((a, b) => b[1] - a[1]);
+  const d = cand[0][1] > 0 ? cand[0][0] : ";";
+
+  const rows = [];
+  let row = [], field = "", inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQ = false;
+      } else field += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === d) { row.push(field); field = ""; }
+      else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+      else if (ch === "\r") { /* пропускаем */ }
+      else field += ch;
+    }
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ""));
+}
+
+async function fileToRows(file) {
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".xlsx")) return await parseXlsxFile(file);
+  const text = await file.text();
+  return parseCsvText(text);
+}
+
+// ---------- разбор колонок ----------
+function norm(s) { return String(s || "").toLowerCase().replace(/[^a-zа-яё0-9]/g, ""); }
+
+function findHeader(rows, wantQty) {
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const cells = rows[i].map(norm);
+    const idx = {};
+    cells.forEach((c, j) => {
+      if (c.indexOf("длин") >= 0 || c.indexOf("len") >= 0) idx.len = j;
+      else if (c.indexOf("диам") >= 0 || c.indexOf("dia") >= 0) idx.dia = j;
+      else if (c.indexOf("марк") >= 0 || c.indexOf("mark") >= 0 || c.indexOf("поз") >= 0) idx.mark = j;
+      else if (wantQty && (c.indexOf("кол") >= 0 || c.indexOf("qty") >= 0 || c.indexOf("шт") >= 0)) idx.qty = j;
+    });
+    if (idx.len !== undefined) return { headerRow: i, idx: idx };
+  }
+  return null;
+}
+
+function extractItems(rows, wantQty) {
+  const h = findHeader(rows, wantQty);
+  let idx, start;
+  if (h) { idx = h.idx; start = h.headerRow + 1; }
+  else { idx = wantQty ? { mark: 0, dia: 1, len: 2, qty: 3 } : { mark: 0, dia: 1, len: 2 }; start = 0; }
+
+  const items = [], errors = [];
+  for (let i = start; i < rows.length; i++) {
+    const r = rows[i];
+    const get = j => (j !== undefined && j < r.length) ? String(r[j]).trim() : "";
+    const mark = get(idx.mark);
+    const dia = parseFloat(get(idx.dia).replace(",", ".")) || 0;
+    const len = parseFloat(get(idx.len).replace(",", ".")) || 0;
+    const qty = wantQty ? Math.max(1, parseInt(get(idx.qty), 10) || 1) : 1;
+    if (!len && !dia && !mark) continue;
+    if (!len || len <= 0) { errors.push("строка " + (i + 1) + ": нет длины"); continue; }
+    items.push({ mark: mark, dia: dia, len: len, qty: qty });
+  }
+  return { items: items, errors: errors };
+}
+
+function extractBars(rows) {
+  const h = findHeader(rows, false);
+  let idxDia = 0, idxLen = 1, start = 0;
+  if (h) {
+    idxDia = h.idx.dia !== undefined ? h.idx.dia : 0;
+    idxLen = h.idx.len !== undefined ? h.idx.len : 1;
+    start = h.headerRow + 1;
+  }
+  const items = [], errors = [];
+  for (let i = start; i < rows.length; i++) {
+    const r = rows[i];
+    const dia = parseFloat((idxDia < r.length ? String(r[idxDia]) : "").trim().replace(",", ".")) || 0;
+    const raw = (idxLen < r.length ? String(r[idxLen]) : "").trim();
+    if (!dia && !raw) continue;
+    if (!dia) { errors.push("строка " + (i + 1) + ": нет диаметра"); continue; }
+    if (!raw) { errors.push("строка " + (i + 1) + ": нет длин хлыстов"); continue; }
+    items.push({ dia: dia, len: raw });
+  }
+  return { items: items, errors: errors };
+}
+
+// ---------- добавление позиций из Excel ----------
+function itemKey() {
+  return Array.prototype.slice.call(arguments).map(v => String(v == null ? "" : v).trim()).join("|");
+}
+
+function rebuildSeen() {
+  window.__seenDet = new Set();
+  window.__seenOff = new Set();
+  window.__seenBars = new Set();
+  document.querySelectorAll("#detTable tbody tr").forEach(tr => {
+    window.__seenDet.add(itemKey(
+      tr.querySelector(".d-mark").value,
+      tr.querySelector(".d-dia").value,
+      tr.querySelector(".d-len").value,
+      tr.querySelector(".d-qty").value || "1"));
+  });
+  document.querySelectorAll("#offTable tbody tr").forEach(tr => {
+    window.__seenOff.add(itemKey(
+      tr.querySelector(".o-mark").value,
+      tr.querySelector(".o-dia").value,
+      tr.querySelector(".o-len").value));
+  });
+  document.querySelectorAll("#barsTable tbody tr").forEach(tr => {
+    window.__seenBars.add(itemKey(tr.querySelector(".b-dia").value));
+  });
+}
+
+function reportImport(added, skipped, errors) {
+  let msg = "Добавлено позиций: " + added;
+  if (skipped) msg += ", пропущено повторов: " + skipped;
+  if (errors && errors.length) msg += ". Замечания: " + errors.slice(0, 3).join("; ") +
+    (errors.length > 3 ? " и ещё " + (errors.length - 3) : "");
+  toast(msg);
+}
+
+function importTo(fileInput, kind) {
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) return;
+  fileInput.value = "";
+  fileToRows(file).then(rows => {
+    if (!rows.length) { toast("Файл пуст или не распознан"); return; }
+    rebuildSeen();
+    if (kind === "det") {
+      const res = extractItems(rows, true);
+      let added = 0, skipped = 0;
+      res.items.forEach(it => {
+        const k = itemKey(it.mark, it.dia, it.len, it.qty);
+        if (window.__seenDet.has(k)) { skipped++; return; }
+        window.__seenDet.add(k);
+        addDetRow(it); added++;
+      });
+      reportImport(added, skipped, res.errors);
+    } else if (kind === "off") {
+      const res = extractItems(rows, false);
+      let added = 0, skipped = 0;
+      res.items.forEach(it => {
+        const k = itemKey(it.mark, it.dia, it.len);
+        if (window.__seenOff.has(k)) { skipped++; return; }
+        window.__seenOff.add(k);
+        addOffRow(it); added++;
+      });
+      reportImport(added, skipped, res.errors);
+    } else {
+      const res = extractBars(rows);
+      let added = 0, skipped = 0;
+      res.items.forEach(it => {
+        const k = itemKey(it.dia);
+        if (window.__seenBars.has(k)) { skipped++; return; }
+        window.__seenBars.add(k);
+        addBarsRow(it); added++;
+      });
+      reportImport(added, skipped, res.errors);
+    }
+  }).catch(e => toast("Не удалось прочитать файл: " + (e && e.message || e)));
+}
+
+// ================= расчёт раскроя =================
 // жадная укладка (FFD) в один источник длиной capacity
 function packBar(demand, capacity, kerf) {
   const placed = [];
@@ -279,6 +674,10 @@ function calc() {
   const details = readDetails();
   const offcuts = readOffcuts();
   const out = document.getElementById("results");
+
+  // сброс прошлого отчёта: после ошибки экспорт выгружать нельзя
+  window.__lastReport = null;
+  window.__leftoversOut = [];
 
   if (!defBars.length) { out.innerHTML = '<p class="bad">Задайте хлысты по умолчанию.</p>'; return; }
   if (!details.length) { out.innerHTML = '<p class="bad">Введите хотя бы одну деталь.</p>'; return; }
@@ -316,12 +715,13 @@ function calc() {
     let bought = {}, offUsedCount = 0, offUsedLen = 0;
     let keepLen = 0, wasteLen = 0;
 
-    // проверка влезания
-    const maxBar = Math.max(...barsForDia);
-    if (items.some(i => i.len + kerf > maxBar)) {
-      const notFit = items.filter(i => i.len + kerf > maxBar);
+    // проверка влезания: деталь ровно по длине хлыста — валидна
+    const maxBar = Math.max.apply(null, barsForDia);
+    if (items.some(i => i.len > maxBar)) {
+      const notFit = items.filter(i => i.len > maxBar);
       out.innerHTML = '<p class="bad">Деталь(и) диаметром ' + dia + ' мм длиной ' +
-        notFit.map(i => i.len).join(", ") + ' не помещаются ни в один хлыст. Проверьте длины.</p>';
+        notFit.map(i => i.len).join(", ") + ' длиннее самого большого хлыста (' + maxBar +
+        ' мм). Проверьте длины или задайте хлысты для этого диаметра.</p>';
       return;
     }
 
@@ -454,45 +854,149 @@ function renderReport(r, minKeep) {
   document.getElementById("results").innerHTML = html;
 }
 
-// ================= экспорт =================
-function tableToXls(title, headers, rows) {
-  let h = "<html><head><meta charset='utf-8'></head><body><table border='1'>";
-  h += "<tr><th colspan='" + headers.length + "' style='font-size:16pt'>" + esc(title) + "</th></tr>";
-  h += "<tr>" + headers.map(x => "<th>" + esc(x) + "</th>").join("") + "</tr>";
-  for (const row of rows) h += "<tr>" + row.map(x => "<td>" + esc(x) + "</td>").join("") + "</tr>";
-  h += "</table></body></html>";
-  return new Blob(["\ufeff" + h], { type: "application/vnd.ms-excel" });
+// ================= экспорт (CSV) =================
+function csvCell(v) {
+  const s = String(v == null ? "" : v);
+  return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
-
-function download(blob, name) {
+function tableToCsv(title, headers, rows) {
+  let out = title + "\n" + headers.map(csvCell).join(";") + "\n";
+  for (const row of rows) out += row.map(csvCell).join(";") + "\n";
+  return "\ufeff" + out;
+}
+function download(text, name) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);
 }
 
 function saveResult() {
-  if (!window.__lastReport) { alert("Сначала выполните расчёт."); return; }
-  {
-    const r = window.__lastReport;
-    const rows = [["Марка", "Диаметр, мм", "Деталей", "Куплено хлыстов", "Обрезков использовано", "Деловой остаток, шт", "Отход, мм"]];
-    for (const b of r.bars) {
-      rows.push([b.mark, b.dia, b.details,
-        Object.keys(b.bought).map(l => l + " мм × " + b.bought[l]).join(", ") || "—",
-        b.offUsed, b.keep, fmt(b.wasteLen)]);
-    }
-    download(tableToXls("АрмаРез — результат раскроя", rows[0], rows.slice(1)), "АрмаРез_результат.xls");
+  if (!window.__lastReport) { toast("Сначала выполните расчёт."); return; }
+  const r = window.__lastReport;
+  const rows = [];
+  for (const b of r.bars) {
+    rows.push([b.mark, b.dia, b.details,
+      Object.keys(b.bought).map(l => l + " мм x " + b.bought[l]).join(", ") || "—",
+      b.offUsed, b.keep, fmt(b.wasteLen)]);
   }
+  download(tableToCsv("АрмаРез — результат раскроя",
+    ["Марка", "Диаметр, мм", "Деталей", "Куплено хлыстов", "Обрезков использовано", "Деловой остаток, шт", "Отход, мм"],
+    rows), "АрмаРез_результат.csv");
 }
 
 function saveOffcuts() {
-  if (!window.__lastReport) { alert("Сначала выполните расчёт."); return; }
-  {
-    const r = window.__lastReport;
-    const rows = r.leftovers.map(l => [l.mark, l.dia, fmt(l.len)]);
-    download(tableToXls("АрмаРез — деловые остатки", ["Марка", "Диаметр, мм", "Длина, мм"], rows), "АрмаРез_остатки.xls");
+  if (!window.__lastReport) { toast("Сначала выполните расчёт."); return; }
+  const rows = window.__lastReport.leftovers.map(l => [l.mark, l.dia, fmt(l.len)]);
+  download(tableToCsv("АрмаРез — деловые остатки",
+    ["Марка", "Диаметр, мм", "Длина, мм"], rows), "АрмаРез_остатки.csv");
+}
+
+// ================= отзывы =================
+// Для ОБЩИХ отзывов (видимых всем посетителям) загрузите файл reviews.php
+// на тот же хостинг, где лежит эта страница, и укажите здесь путь к нему.
+// Если API на другом домене — напишите полный URL. Пустая строка "" —
+// отзывы хранятся только в этом браузере, как раньше.
+const REVIEWS_API = "reviews.php";
+let revRating = 5;
+let revList = [];
+
+function setStar(n) {
+  revRating = n;
+  document.querySelectorAll("#revStars .star").forEach((el, i) => {
+    el.classList.toggle("on", i < n);
+  });
+}
+
+function localReviews() {
+  try { return JSON.parse(localStorage.getItem("armarez_reviews")) || []; }
+  catch (e) { return []; }
+}
+function saveLocalReviews(list) {
+  try { localStorage.setItem("armarez_reviews", JSON.stringify(list)); }
+  catch (e) { toast("Не удалось сохранить отзыв в этом браузере"); }
+}
+function saveLocal(rev) {
+  const list = localReviews();
+  list.push(rev);
+  saveLocalReviews(list);
+  revList = list;
+  renderReviews();
+}
+
+function loadReviews() {
+  if (!REVIEWS_API) { revList = localReviews(); renderReviews(); return; }
+  fetch(REVIEWS_API)
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(res => {
+      if (res.ok) { revList = res.reviews || []; renderReviews(); }
+    })
+    .catch(() => {
+      revList = localReviews();
+      renderReviews();
+      const note = document.getElementById("revApiNote");
+      if (note) note.textContent = "Сервер отзывов недоступен — показаны отзывы этого браузера.";
+    });
+}
+
+function addReview() {
+  const nameEl = document.getElementById("revName");
+  const textEl = document.getElementById("revText");
+  const name = nameEl.value.trim();
+  const text = textEl.value.trim();
+  if (!text) { toast("Напишите текст отзыва."); return; }
+  if (REVIEWS_API) {
+    fetch(REVIEWS_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name, rating: revRating, text: text })
+    })
+      .then(r => r.json())
+      .then(res => {
+        if (!res.ok) { toast(res.error || "Не удалось отправить отзыв."); return; }
+        if (res.reviews) { revList = res.reviews; renderReviews(); }
+        toast(res.moderated ? "Отзыв отправлен на проверку и появится после одобрения." : "Спасибо! Отзыв добавлен и виден всем.");
+      })
+      .catch(() => {
+        toast("Сервер отзывов недоступен. Сохраню отзыв в этом браузере.");
+        saveLocal({ name: name || "Анонимно", rating: revRating, text: text, date: new Date().toISOString() });
+      });
+  } else {
+    saveLocal({ name: name || "Анонимно", rating: revRating, text: text, date: new Date().toISOString() });
+    toast("Отзыв сохранён в этом браузере. Для общих отзывов подключите reviews.php.");
   }
+  nameEl.value = ""; textEl.value = ""; setStar(5);
+}
+
+function delReview(i) { // работает только для отзывов, сохранённых в этом браузере
+  const list = localReviews();
+  list.splice(i, 1);
+  saveLocalReviews(list);
+  revList = list;
+  renderReviews();
+}
+
+function renderReviews() {
+  const box = document.getElementById("revList");
+  const list = revList.slice().sort((a, b) => new Date(b.date) - new Date(a.date)); // свежие сверху
+  document.getElementById("revCount").textContent = "всего " + list.length;
+  if (!list.length) { box.innerHTML = "<p>Отзывов пока нет — будьте первым!</p>"; return; }
+  const local = localReviews();
+  let html = "";
+  list.forEach(rev => {
+    const d = new Date(rev.date);
+    const ds = isNaN(d) ? "" : d.toLocaleDateString("ru-RU");
+    const stars = "\u2605".repeat(Math.max(1, Math.min(5, rev.rating || 5)));
+    const li = local.findIndex(l => l.date === rev.date && l.text === rev.text);
+    const del = li >= 0
+      ? '<button class="gray del" onclick="delReview(' + li + ')">удалить</button>'
+      : "";
+    html += '<div class="rev">' +
+      '<div class="meta">' + esc(rev.name) + " \u00b7 " + ds + ' · <span class="stars">' + stars + "</span>" + del + "</div>" +
+      esc(rev.text) + "</div>";
+  });
+  box.innerHTML = html;
 }
 
 // ================= статистика (без сервера) =================
@@ -507,6 +1011,8 @@ addDetRow(); addDetRow();
 addOffRow(); addOffRow();
 addBarsRow();
 updCounts();
+setStar(5);
+loadReviews();
 </script>
 </body>
 </html>
